@@ -17,6 +17,7 @@ namespace SnakeCore
         public float StepDuration {get;set;}
         public int PendingGrowth {get;set;}
         public SnakeColor BodyColor {get; set;}
+        public int KillReward {get;set;}
 
         public SnakeEntity()
         {
@@ -45,22 +46,27 @@ namespace SnakeCore
 
         public void ChangeDirection(Direction newDirection)
         {
+            Direction lastDirection = GetLastDirection();
             if (CheckDirectionPossible(newDirection))
             {
                 if (DirectionsQueue.Count <=2)
                 {
-                    if (lastDirection != newDirection)
-                    {
-                        DirectionsQueue.Enqueue(newDirection);
-                    }
+                    if (lastDirection == newDirection) return;
+                    DirectionsQueue.Enqueue(newDirection);
                 }
             }
         }
 
-        public bool CheckDirectionPossible(Direction newDirection)
+        private Direction GetLastDirection()
         {
             Direction lastDirection;
             if (DirectionsQueue.Count > 0) {lastDirection = DirectionsQueue.Last();} else {lastDirection = CurrentDirection;}
+            return lastDirection;
+        }
+
+        public bool CheckDirectionPossible(Direction newDirection)
+        {
+            Direction lastDirection = GetLastDirection();
             if(newDirection == Direction.Up && lastDirection == Direction.Down) return false;
             if(newDirection == Direction.Down && lastDirection == Direction.Up) return false;
             if(newDirection == Direction.Left && lastDirection == Direction.Right) return false;

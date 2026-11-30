@@ -146,8 +146,7 @@ namespace SnakeCore
                 }
             }
             
-            if (Player.UpdateProgress(deltaTime) == false) return;
-            else
+            if (Player.UpdateProgress(deltaTime))
             {
                 tickCount++;
                 Player.MoveStep(WrapWalls, GridWidth, GridHeight);
@@ -157,6 +156,15 @@ namespace SnakeCore
                 Point head = Player.Body[0];
 
                 if (Obstacles.Any(s=>s == head)) {EndGame(); return;}
+
+                foreach (SnakeEntity bot in Enemies.ToList())
+                {
+                    ResolveHeadToHead(Player, bot);
+                    if (!bot.IsAlive) KillBot(bot);
+                    if (!Player.IsAlive) {EndGame(); return;}
+                }
+
+                if (Enemies.Any(e=>e.Body.Skip(1).Any(s=>s == head))) {EndGame(); return;}
 
                 Food eatenFood = Foods.FirstOrDefault(s=>s.X == head.X && s.Y == head.Y);
                 if (eatenFood != null)
@@ -173,6 +181,64 @@ namespace SnakeCore
                     else Player.RemoveTail();
                 }
             }
+
+            foreach (SnakeEntity bot in Enemies.ToList())
+            {
+                if(bot.UpdateProgress(deltaTime) == false) continue;
+                else
+                {
+
+                    BotAI.ChooseNextDirection(bot, this);
+                    bot.MoveStep(WrapWalls, GridWidth, GridHeight);
+                    Point head = bot.Body[0];
+                    if (!bot.IsAlive) 
+                    {
+                        KillBot(bot);
+                        continue;
+                    }
+
+                    ResolveHeadToHead(bot, Player);
+                    foreach (SnakeEntity other in Enemies.Where(s=>s != bot).ToList())
+                    {
+                        ResolveHeadToHead(bot, other);
+                        if (!bot.IsAlive) {KillBot(bot);}
+                        if (!other.IsAlive) {KillBot(other);}
+                    }
+                    if (!Player.IsAlive) {EndGame(); return;}
+                    if (!bot.IsAlive) {KillBot(bot); continue;}
+
+                    if (Enemies.Any(e=>e != bot && e.Body.Skip(1).Any(s=>s == head)))
+                    {
+                        KillBot(bot);
+                        continue;
+                    }
+                    if (Player.Body.Skip(1).Any(s=>s == head))
+                    {
+                        KillBot(bot);
+                        continue;
+                    }
+                    if (Obstacles.Any(s=>s == head))
+                    {
+                        KillBot(bot);
+                        continue;
+                    }
+                    else
+                    {
+                        Food eatenFood = Foods.FirstOrDefault(s=>s.X == head.X && s.Y == head.Y);
+                        if (eatenFood != null)
+                        {
+                            Foods.Remove(eatenFood);
+                            if (eatenFood.IsBonus == false) {continue;}
+                            else {bot.PendingGrowth += 2;}
+                        }
+                        else
+                        {
+                            if (bot.PendingGrowth > 0) bot.PendingGrowth--;
+                            else bot.RemoveTail();
+                        }
+                    }
+                }
+            }
         }
 
         public string GetStatusTitle()
@@ -187,6 +253,40 @@ namespace SnakeCore
             if (OnGameModeChanged != null) {OnGameModeChanged.Invoke();}
         }
 
+        private void ResolveHeadToHead(SnakeEntity a, SnakeEntity b)
+        {
+            if (a.Body.Count == 0 || b.Body.Count == 0) return;
+            
+            if (a.Body[0] == b.PreviousBody[0] && b.Body[0] == a.PreviousBody[0] || a.Body[0] == b.Body[0])
+            {
+                if (a.Body.Count > 1 && b.Body.Count > 1)
+                {
+                    a.Body.RemoveAt(0);
+                    a.RemoveTail();
+                    if (a.Body.Count <= 1) a.IsAlive = false;
+                    b.Body.RemoveAt(0);
+                    b.RemoveTail();
+                    if (b.Body.Count <= 1) a.IsAlive = false;
+                    Score += 10;
+                    if (OnScoreChanged != null) OnScoreChanged.Invoke();
+                }
+                else
+                {
+                    if (a.Body.Count <= 1) a.IsAlive = false;
+                    if (b.Body.Count <= 1) b.IsAlive = false;
+                }
+            }
+        }
+
+        private void KillBot(SnakeEntity bot)
+        {
+            if (!Enemies.Contains(bot)) return;
+            Enemies.Remove(bot);
+            Score += bot.KillReward
+            if (OnScoreChanged != null) OnScoreChanged.Invoke();
+            GenerateFoodAfterBotDeath(bot.Body);
+        }
+
         private void EndGame()
         {
             IsGameOver = true;
@@ -198,19 +298,31 @@ namespace SnakeCore
             if (OnGameOver != null) {OnGameOver.Invoke();}
         }
 
-        private void SpawnFood()
+        private List<Point> GetFreeCells()
         {
             List<Point> freeCells = new List<Point>();
             for (int x = 0; x < GridWidth; x++)
             {
                 for (int y = 0; y < GridHeight; y++)
                 {
-                    if (!(Player.Body.Any(s => s.X == x && s.Y == y) || Obstacles.Any(s => s.X == x && s.Y == y)) && !(Foods.Any(s=>s.X == x && s.Y == y)))
+                    if(
+                        !(Player.Body.Any(s=>s.X==x && s.Y==y)) && 
+                        !(Math.Abs(x - Player.Body[0].X) <= 3 && Math.Abs(y-Player.Body[0].Y) <= 3) &&
+                        !(Obstacles.Any(s=>s.X==x && s.Y==y)) &&
+                        !(Foods.Any(s=>s.X==x && s.Y==y)) &&
+                        !(Enemies.Any(e=>e.Body.Any(s=>s.X==x && s.Y==y)))
+                    )
                     {
-                        freeCells.Add(new Point(x, y));
+                      freeCells.Add(new Point(x,y));  
                     }
                 }
             }
+            return freeCells;
+        }
+
+        private void SpawnFood()
+        {
+            List<Point> freeCells = GetFreeCells();
             if (freeCells.Count == 0)
             {
                 EndGame();
@@ -227,15 +339,7 @@ namespace SnakeCore
 
         private void GenerateObstacles()
         {
-            List<Point> freeCells = new List<Point>();
-            for (int x = 0; x < GridWidth; x++)
-            {
-                for (int y = 0; y < GridHeight; y++)
-                {
-                    if(!(Player.Body.Any(s=>s.X==x && s.Y==y)) && !(Math.Abs(x-Player.Body[0].X) <= 3 && Math.Abs(y-Player.Body[0].Y) <= 3))
-                        freeCells.Add(new Point(x, y));
-                }
-            }
+            List<Point> freeCells = GetFreeCells();
             
             int obstaclesCount = rnd.Next(3, 10);
             for (int i = 0; i < obstaclesCount; i++)
@@ -253,16 +357,56 @@ namespace SnakeCore
         private void GeneratePlayerSnake()
         {
             Player.Body.Add(new Point(){X = GridWidth / 2, Y = GridHeight / 2});
-            // Player.Body.Add(new Point(){X = (GridWidth / 2) - 1, Y = GridHeight / 2});
-            // Player.Body.Add(new Point(){X = (GridWidth / 2) - 2, Y = GridHeight / 2});
             Player.PreviousBody = new List<Point>(Player.Body);
             Player.BodyColor = SnakeColor.Orange;
-            Player.PendingGrowth += 2;
+            Player.PendingGrowth += 4;
+        }
+
+        private void GenerateFoodAfterBotDeath(List<Point> body)
+        {
+            foreach (Point bodyPart in body)
+            {
+                if (rnd.Next(0,4) == 0)
+                {
+                    Foods.Add(new Food(){X = bodyPart.X, Y = bodyPart.Y});
+                }
+            }
         }
 
         private void SpawnEnemy()
         {
-            return;
+            List<Point> freeCells = GetFreeCells();
+            if (freeCells.Count == 0) return;
+
+            Point startCell = freeCells[rnd.Next(0, freeCells.Count)];
+            
+            List<SnakeColor> colors = Enum.GetValues(typeof(SnakeColor)).Cast<SnakeColor>().Where(s=>s!=SnakeColor.Orange).ToList();
+            if (Score < 500000 || Enemies.Where(s=>s.BodyColor == SnakeColor.Cyan).ToList().Count >= 1)
+                colors.Remove(SnakeColor.Cyan);
+            if (Score < 250000 || Enemies.Where(s=>s.BodyColor == SnakeColor.Black).ToList().Count >= 1)
+                colors.Remove(SnakeColor.Black);
+            if (Score < 100000 || Enemies.Where(s=>s.BodyColor == SnakeColor.Yellow).ToList().Count >= 2)
+                colors.Remove(SnakeColor.Yellow);
+            if (Score < 50000 || Enemies.Where(s=>s.BodyColor == SnakeColor.Red).ToList().Count >= 2)
+                colors.Remove(SnakeColor.Red);
+
+            if (Enemies.Where(s=>s.BodyColor == SnakeColor.Pink).ToList().Count >= 3)
+                colors.Remove(SnakeColor.Pink);
+            if (Enemies.Where(s=>s.BodyColor == SnakeColor.Purple).ToList().Count >= 3)
+                colors.Remove(SnakeColor.Purple);
+
+            if(colors.Count == 0) return;
+
+
+            SnakeColor color = colors[rnd.Next(0, colors.Count)];
+            if (startCell.X < GridWidth / 2)
+            {
+                Enemies.Add(BotAI.CreateBot(startCell, color, Direction.Right));
+            }
+            else 
+            {
+                Enemies.Add(BotAI.CreateBot(startCell, color, Direction.Left));
+            }
         }
     }
 }
