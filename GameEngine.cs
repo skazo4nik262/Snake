@@ -138,8 +138,8 @@ namespace SnakeCore
                     food.Y = nextY;
                     if (food.X == Player.Body[0].X && food.Y == Player.Body[0].Y)
                     {
-                        Score += 50;
-                        Player.PendingGrowth += 2;
+                        Score += GetBaseScore() * 10;
+                        Player.PendingGrowth += 4;
                         Foods.Remove(food);
                         if (OnScoreChanged != null) {OnScoreChanged.Invoke();}
                     }
@@ -170,8 +170,8 @@ namespace SnakeCore
                 if (eatenFood != null)
                 {
                     Foods.Remove(eatenFood);
-                    if (eatenFood.IsBonus == false) {Score += 10;}
-                    else { Score += 50; Player.PendingGrowth += 2;}
+                    if (eatenFood.IsBonus == false) {Score += GetBaseScore();}
+                    else { Score += GetBaseScore() * 10; Player.PendingGrowth += 4;}
                     
                     if (OnScoreChanged != null) {OnScoreChanged.Invoke();}
                 }
@@ -267,7 +267,6 @@ namespace SnakeCore
                     b.Body.RemoveAt(0);
                     b.RemoveTail();
                     if (b.Body.Count <= 1) a.IsAlive = false;
-                    Score += 10;
                     if (OnScoreChanged != null) OnScoreChanged.Invoke();
                 }
                 else
@@ -282,7 +281,7 @@ namespace SnakeCore
         {
             if (!Enemies.Contains(bot)) return;
             Enemies.Remove(bot);
-            Score += bot.KillReward
+            Score += GetBaseScore() * bot.ScoreMultiplier;
             if (OnScoreChanged != null) OnScoreChanged.Invoke();
             GenerateFoodAfterBotDeath(bot.Body);
         }
@@ -352,6 +351,11 @@ namespace SnakeCore
                     freeCells.RemoveAt(index);
                 }
             }
+        }
+
+        private int GetBaseScore()
+        {
+            return 1000 + Math.Max(0, Player.Body.Count - 6) * 100;
         }
 
         private void GeneratePlayerSnake()

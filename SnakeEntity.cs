@@ -17,7 +17,7 @@ namespace SnakeCore
         public float StepDuration {get;set;}
         public int PendingGrowth {get;set;}
         public SnakeColor BodyColor {get; set;}
-        public int KillReward {get;set;}
+        public int ScoreMultiplier {get;set;}
 
         public SnakeEntity()
         {
@@ -29,6 +29,7 @@ namespace SnakeCore
             IsBoosting = false;
             StepDuration = 120f;
             BodyColor = SnakeColor.Purple;
+            ScoreMultiplier = 1;
         }
 
         public bool UpdateProgress(float deltaTime)

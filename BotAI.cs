@@ -20,32 +20,35 @@ namespace SnakeCore
                 case SnakeColor.Purple:
                     bot.PendingGrowth += 3;
                     bot.StepDuration = 140f;
-                    bot.KillReward = 12000;
+                    bot.ScoreMultiplier = 5;
                     break;
                 case SnakeColor.Pink:
                     bot.PendingGrowth += 7;
                     bot.StepDuration = 140f;
-                    bot.KillReward = 50000;
+                    bot.ScoreMultiplier = 20;
                     break;
                 case SnakeColor.Yellow:
                     bot.PendingGrowth += 2;
                     bot.StepDuration = 60f;
+                    bot.ScoreMultiplier = 350;
                     break;
                 case SnakeColor.Red:
                     bot.PendingGrowth += 11;
                     bot.StepDuration = 120f;
+                    bot.ScoreMultiplier = 50;
                     break;
                 case SnakeColor.Black:
                     bot.PendingGrowth += 19;
                     bot.StepDuration = 100f;
+                    bot.ScoreMultiplier = 100;
                     break;
                 case SnakeColor.Cyan:
                     bot.PendingGrowth += 23;
                     bot.StepDuration = 85f;
+                    bot.ScoreMultiplier = 150;
                     break;
 
             }
-            bot.InitialLength = 1 + bot.PendingGrowth;
             return bot;
         }
 
