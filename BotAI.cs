@@ -54,6 +54,7 @@ namespace SnakeCore
 
         public static void ChooseNextDirection(SnakeEntity bot, GameEngine engine)
         {
+            if (bot == null || !bot.IsAlive || bot.Body.Count == 0) return;
             Direction nextDir;
             Direction[] directions = (Direction[])Enum.GetValues(typeof(Direction));
             List<Direction> possibleDirections = new List<Direction>();
@@ -63,52 +64,41 @@ namespace SnakeCore
             {
                 nextX = bot.Body[0].X;
                 nextY = bot.Body[0].Y;
-                if(dir == Direction.Up) nextY--;
-                else if(dir == Direction.Down) nextY++;
-                else if(dir == Direction.Left) nextX--;
-                else if(dir == Direction.Right) nextX++;
+                if (dir == Direction.Up) nextY--;
+                else if (dir == Direction.Down) nextY++;
+                else if (dir == Direction.Left) nextX--;
+                else if (dir == Direction.Right) nextX++;
 
-                if(!engine.WrapWalls && (nextX < 0 || nextX >= engine.GridWidth || nextY < 0 || nextY >= engine.GridHeight))
-                {
-                    continue;
-                }
+                if (nextX < 0 || nextX >= engine.GridWidth || nextY < 0 || nextY >= engine.GridHeight) continue;
 
-                else if (engine.WrapWalls)
-                {
-                    if (nextX < 0) nextX = engine.GridWidth - 1;
-                    else if (nextX >= engine.GridWidth) nextX = 0;
-                    else if (nextY < 0 ) nextY = engine.GridHeight -1;
-                    else if (nextY >= engine.GridHeight) nextY = 0;
-                }
-                
-                if (engine.Obstacles.Any(s=>s.X == nextX && s.Y == nextY) || engine.Player.Body.Any(s=>s.X == nextX && s.Y == nextY) || bot.Body.Any(s=>s.X == nextX && s.Y == nextY) || engine.Enemies.Any(e=>e.Body.Any(s=>s.X == nextX && s.Y == nextY)))
+                if (engine.Obstacles.Any(s => s.X == nextX && s.Y == nextY) || engine.Player.Body.Any(s => s.X == nextX && s.Y == nextY) || bot.Body.Any(s => s.X == nextX && s.Y == nextY) || engine.Enemies.Any(e => e.Body.Any(s => s.X == nextX && s.Y == nextY)))
                     continue;
-                
-                if(bot.CheckDirectionPossible(dir))
+
+                if (bot.CheckDirectionPossible(dir))
                 {
                     possibleDirections.Add(dir);
                 }
             }
             if (possibleDirections.Count == 0) return;
-            nextDir = possibleDirections[rnd.Next(0,possibleDirections.Count)];
-            
+            nextDir = possibleDirections[rnd.Next(0, possibleDirections.Count)];
+
             Point? target = null;
 
 
 
             Food food = ChooseNearestFood(bot.Body[0], engine.Foods);
-            switch(bot.BodyColor)
+            switch (bot.BodyColor)
             {
                 case SnakeColor.Purple:
                     if (food != null)
-                        target = new Point(){X = food.X, Y = food.Y};
+                        target = new Point() { X = food.X, Y = food.Y };
                     break;
-                
+
                 case SnakeColor.Pink:
                     if (food != null)
-                        target = new Point(){X = food.X, Y = food.Y};
+                        target = new Point() { X = food.X, Y = food.Y };
                     break;
-                
+
                 case SnakeColor.Red:
                     target = engine.Player.Body[0];
                     break;
@@ -127,18 +117,12 @@ namespace SnakeCore
                 {
                     nextX = bot.Body[0].X;
                     nextY = bot.Body[0].Y;
-                    if(dir == Direction.Up) nextY--;
-                    else if(dir == Direction.Down) nextY++;
-                    else if(dir == Direction.Left) nextX--;
-                    else if(dir == Direction.Right) nextX++;
+                    if (dir == Direction.Up) nextY--;
+                    else if (dir == Direction.Down) nextY++;
+                    else if (dir == Direction.Left) nextX--;
+                    else if (dir == Direction.Right) nextX++;
 
-                    if (engine.WrapWalls)
-                    {
-                        if (nextX < 0) nextX = engine.GridWidth - 1;
-                        else if (nextX >= engine.GridWidth) nextX = 0;
-                        else if (nextY < 0 ) nextY = engine.GridHeight -1;
-                        else if (nextY >= engine.GridHeight) nextY = 0;
-                    }
+                    if (nextX < 0 || nextX >= engine.GridWidth || nextY < 0 || nextY >= engine.GridHeight) continue;
 
                     float dist = ManhattanDistance(target.Value.X, target.Value.Y, nextX, nextY);
                     if (dist < minDist)

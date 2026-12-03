@@ -25,9 +25,6 @@ $engine.add_OnScoreChanged({
     $form.Text = $engine.GetStatusTitle()
 })
 
-$engine.add_OnGameModeChanged({
-    $form.Text = $engine.GetStatusTitle()
-})
 
 $prop = $form.GetType().GetProperty("DoubleBuffered", [System.Reflection.BindingFlags]"Instance,NonPublic")
 $prop.SetValue($form, $true, $null)
@@ -103,7 +100,7 @@ $form.Add_Paint({
 
     if ($engine.IsGameOver)
     {
-        $e.Graphics.DrawString("Игра окончена", $gameOverFont, $foodBrush, ($cellSize * 2), ($cellSize * 7.5))
+        $e.Graphics.DrawString("Игра окончена. R - заново", $gameOverFont, $foodBrush, ($cellSize * 2), ($cellSize * 7.5))
     }
 })
 
@@ -122,10 +119,6 @@ $form.Add_KeyDown({
                 $engine.Reset()
                 $form.Invalidate()
             }
-        }
-        "M"
-        {
-            $engine.ChangeGameMode()
         }
         "Space" { $timer.Enabled = -not $timer.Enabled }
         "ShiftKey" { $engine.Player.IsBoosting = $true }
@@ -165,6 +158,8 @@ $form.Add_FormClosed({
     {
         $bp.Dispose()
     }
+
+    $engine.SaveHighScoreIfNeeded()
 })
 
 

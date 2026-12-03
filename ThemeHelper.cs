@@ -11,7 +11,7 @@ namespace SnakeCore
 
         private static Color GetColor(string colorName)
         {
-            Color color  = Color.FromName(colorName);
+            Color color = Color.FromName(colorName);
             if (color.IsKnownColor)
             {
                 return color;
@@ -24,7 +24,7 @@ namespace SnakeCore
             int r = Math.Max(0, Math.Min(255, (int)(color.R * factor)));
             int g = Math.Max(0, Math.Min(255, (int)(color.G * factor)));
             int b = Math.Max(0, Math.Min(255, (int)(color.B * factor)));
-            Color darkColor = Color.FromArgb(r,g,b);
+            Color darkColor = Color.FromArgb(r, g, b);
             return darkColor;
         }
 
@@ -54,11 +54,11 @@ namespace SnakeCore
                 for (int i = nodes.Count - 2; i >= 0; i--)
                 {
                     Rectangle A = nodes[i];
-                    Rectangle B = nodes[i+1];
+                    Rectangle B = nodes[i + 1];
                     PointF p1 = new PointF(A.X + A.Width / 2f, A.Y + A.Height / 2f);
                     PointF p2 = new PointF(B.X + B.Width / 2f, B.Y + B.Height / 2f);
 
-                    if(p1==p2 || Math.Abs(p1.X - p2.X) > cellSize || Math.Abs(p1.Y - p2.Y) > cellSize) continue;
+                    if (p1 == p2 || Math.Abs(p1.X - p2.X) > cellSize || Math.Abs(p1.Y - p2.Y) > cellSize) continue;
 
                     float t1 = (float)i / (nodes.Count - 1);
                     float t2 = (float)(i + 1) / (nodes.Count - 1);
@@ -86,9 +86,9 @@ namespace SnakeCore
             Color tailColor = Color.FromArgb((int)(baseColor.R + (255 - baseColor.R) * 0.3f), (int)(baseColor.G + (255 - baseColor.G) * 0.3f), (int)(baseColor.B + (255 - baseColor.B) * 0.3f));
             Color headColor = GetDarkerColor(baseColor, 0.75f);
             int r = Math.Max(0, Math.Min(255, (int)(headColor.R + (tailColor.R - headColor.R) * t)));
-            int g= Math.Max(0, Math.Min(255, (int)(headColor.G + (tailColor.G - headColor.G) * t)));
+            int g = Math.Max(0, Math.Min(255, (int)(headColor.G + (tailColor.G - headColor.G) * t)));
             int b = Math.Max(0, Math.Min(255, (int)(headColor.B + (tailColor.B - headColor.B) * t)));
-            return Color.FromArgb(r,g,b);
+            return Color.FromArgb(r, g, b);
         }
 
         public static Brush GetGradientBrush(string colorName, float t)
@@ -134,7 +134,7 @@ namespace SnakeCore
             int px = (int)(x * cellSize) + 1; //+2 |
             int py = (int)(y * cellSize) + 1; //+2 | => для более заметных отступов
             int size = cellSize - 1; //-3   |
-            return new Rectangle(px,py,size,size);
+            return new Rectangle(px, py, size, size);
         }
 
         public static Rectangle GetInterpolatedRect(Point previous, Point current, float progress, int cellSize)
@@ -149,20 +149,22 @@ namespace SnakeCore
 
         private static List<Rectangle> GetSnakeNodes(SnakeEntity snake, int cellSize)
         {
+            if (snake == null || snake.Body.Count == 0) return new List<Rectangle>();
             List<Rectangle> nodes = new List<Rectangle>();
+            List<Point> prevBody = snake.PreviousBody.Count > 0 ? snake.PreviousBody : snake.Body;
             for (int i = 0; i < snake.Body.Count; i++)
             {
                 if (i == 0)
                 {
-                    nodes.Add(GetInterpolatedRect(snake.PreviousBody[i], snake.Body[i], snake.MoveProgress, cellSize));
+                    nodes.Add(GetInterpolatedRect(prevBody[i], snake.Body[i], snake.MoveProgress, cellSize));
                 }
 
                 else if (i == snake.Body.Count - 1)
                 {
-                    if (snake.Body.Count == snake.PreviousBody.Count)
+                    if (snake.Body.Count == prevBody.Count && snake.PreviousBody.Count > 0)
                     {
                         nodes.Add(GetCellRect(snake.Body[i].X, snake.Body[i].Y, cellSize));
-                        nodes.Add(GetInterpolatedRect(snake.PreviousBody[i], snake.Body[i], snake.MoveProgress, cellSize));
+                        nodes.Add(GetInterpolatedRect(prevBody[i], snake.Body[i], snake.MoveProgress, cellSize));
                     }
                     else
                     {
@@ -192,7 +194,7 @@ namespace SnakeCore
             for (int i = 0; i < nodes.Count - 1; i++)
             {
                 Rectangle A = nodes[i];
-                Rectangle B = nodes[i+1];
+                Rectangle B = nodes[i + 1];
 
                 if (Math.Abs(A.X - B.X) > cellSize || Math.Abs(A.Y - B.Y) > cellSize)
                 {
